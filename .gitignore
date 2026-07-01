@@ -1,0 +1,5 @@
+# Editor / OS cruft
+.claude/
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ことばクエスト · Kotoba Quest — Japanese Vocab Game</title>
+<!-- PWA: installable app -->
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0f1226" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Kotoba Quest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<style>
+  :root{
+    --bg:#0f1226;
+    --bg2:#1a1f44;
+    --card:#ffffff;
+    --ink:#1d2440;
+    --muted:#6b7390;
+    --accent:#ff5d73;
+    --accent2:#ffb454;
+    --good:#23c19a;
+    --bad:#ff5a5a;
+    --gold:#ffd34e;
+    --pink:#ff8fb1;
+    --blue:#5b8cff;
+    --shadow:0 12px 30px rgba(0,0,0,.18);
+    --radius:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 15% -10%, #2a3170 0%, transparent 55%),
+      radial-gradient(800px 600px at 110% 10%, #4a2c66 0%, transparent 55%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    min-height:100%;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:22px 14px 90px;
+  }
+  .app{width:100%;max-width:560px;}
+
+  /* hide rōmaji globally when toggled */
+  body.hide-romaji .word-romaji,
+  body.hide-romaji .romaji{display:none !important;}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;align-items:center;gap:10px;
+    color:#fff;margin-bottom:14px;flex-wrap:wrap;
+  }
+  .logo{font-weight:800;font-size:20px;letter-spacing:.5px;margin-right:auto;cursor:pointer;}
+  .logo small{display:block;font-size:11px;font-weight:600;color:#c7ccf0;letter-spacing:2px;}
+  .chip{
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+    padding:7px 12px;border-radius:999px;font-weight:700;font-size:14px;
+    display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px);
+  }
+  .chip .ic{font-size:16px;}
+  #streak.hot{background:linear-gradient(90deg,#ff7a18,#ff3d6e);border-color:transparent;}
+
+  /* ---------- Cards / panels ---------- */
+  .panel{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px;position:relative;overflow:hidden;
+  }
+  .panel::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2),var(--gold),var(--good),var(--blue));
+  }
+
+  h1,h2{margin:0 0 6px;}
+  .subtitle{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.5;}
+
+  /* ---------- Hero ---------- */
+  .hero{text-align:center;padding:8px 0 2px;}
+  .hero .big{font-size:60px;line-height:1;margin:6px 0 4px;}
+  .hero h1{font-size:30px;}
+  .hero .jp{color:var(--accent);font-weight:800;}
+  .topic-head{display:flex;align-items:center;gap:12px;margin:2px 0 6px;}
+  .topic-head .ic{font-size:40px;}
+  .topic-head .t{font-size:26px;font-weight:900;}
+
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+  .mode-card{
+    border:2px solid #eef0f7;border-radius:18px;padding:16px 14px;cursor:pointer;
+    background:#fbfbff;transition:transform .12s ease, border-color .12s, box-shadow .12s;
+    text-align:left;
+  }
+  .mode-card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 22px rgba(255,93,115,.18);}
+  .mode-card .ic{font-size:30px;}
+  .mode-card .t{font-weight:800;margin-top:6px;font-size:16px;}
+  .mode-card .d{color:var(--muted);font-size:12px;margin-top:2px;line-height:1.4;}
+  .topic-card{text-align:center;}
+  .topic-card .ic{font-size:38px;}
+  .mode-card.wide{grid-column:1 / -1;}
+
+  .section-label{color:#fff;font-weight:800;font-size:13px;letter-spacing:1.5px;margin:18px 4px 8px;text-transform:uppercase;opacity:.85;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    border:none;border-radius:14px;padding:14px 18px;font-weight:800;font-size:16px;cursor:pointer;
+    font-family:inherit;transition:transform .1s, filter .1s, box-shadow .1s;width:100%;
+  }
+  .btn:active{transform:translatey(1px) scale(.99);}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),#ff7a5a);color:#fff;box-shadow:0 8px 18px rgba(255,93,115,.35);}
+  .btn-ghost{background:#f1f2f9;color:var(--ink);}
+  .btn-row{display:flex;gap:10px;margin-top:12px;}
+  .btn-row .btn{width:auto;flex:1;}
+
+  .menu-btn{
+    background:#eef0f7;border:1px solid #e1e4f0;color:var(--ink);
+    height:40px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;
+    display:flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap;transition:.12s;
+  }
+  .menu-btn:hover{background:#e3e6f3;transform:translateY(-1px);}
+
+  /* distinct "back to topic selection" button */
+  .back-btn{
+    display:inline-flex;align-items:center;gap:9px;
+    background:linear-gradient(90deg,var(--blue),#7aa7ff);color:#fff;
+    border:none;height:44px;padding:0 18px 0 9px;border-radius:999px;
+    font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit;white-space:nowrap;
+    box-shadow:0 7px 16px rgba(91,140,255,.4);transition:.12s;
+  }
+  .back-btn:hover{transform:translateY(-2px);filter:brightness(1.05);box-shadow:0 11px 22px rgba(91,140,255,.5);}
+  .back-btn:active{transform:translateY(0) scale(.98);}
+
+  /* install-app button (PWA) */
+  .install-btn{
+    display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;font-family:inherit;
+    background:linear-gradient(90deg,var(--good),#39d3ac);color:#fff;font-weight:800;font-size:15px;
+    padding:11px 20px;border-radius:999px;box-shadow:0 8px 18px rgba(35,193,154,.4);transition:.12s;
+  }
+  .install-btn:hover{transform:translateY(-2px);filter:brightness(1.05);}
+  .install-btn:active{transform:translateY(0) scale(.98);}
+  .back-btn .badge{
+    width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.28);
+    display:grid;place-items:center;font-size:16px;
+  }
+
+  .romaji-toggle{
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);color:#fff;
+    height:40px;padding:0 12px;border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;
+    font-family:inherit;white-space:nowrap;transition:.12s;
+  }
+  .romaji-toggle:hover{background:rgba(255,255,255,.28);}
+  .romaji-toggle.off{background:rgba(255,255,255,.06);color:#c7ccf0;}
+  /* on the (white) modes panel the toggle needs dark text */
+  .panel .romaji-toggle{background:#eef1fb;border-color:#dfe4f5;color:var(--blue);}
+  .panel .romaji-toggle.off{background:#f1f2f9;color:var(--muted);}
+
+  /* ---------- Progress bar / topbar ---------- */
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .progress{flex:1;min-width:110px;height:12px;background:rgba(0,0,0,.06);border-radius:999px;overflow:hidden;}
+  #screen-flash .progress,#screen-quiz .progress{background:rgba(0,0,0,.06);}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--good),#7af0cf);transition:width .35s ease;border-radius:999px;}
+  .lives{font-weight:800;letter-spacing:2px;font-size:18px;}
+  .topbar-title{font-weight:900;font-size:16px;display:flex;align-items:center;gap:6px;}
+
+  /* ---------- Flashcard ---------- */
+  .flash{perspective:1200px;height:340px;margin-bottom:6px;}
+  .flash-inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d;cursor:pointer;}
+  .flash.flipped .flash-inner{transform:rotateY(180deg);}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--radius);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:#fff;box-shadow:var(--shadow);padding:18px;text-align:center;border:2px solid #eef0f7;
+  }
+  .face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#fff,#fff5f7);}
+  .emoji-xl{font-size:96px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.12));}
+  .word-jp{font-size:46px;font-weight:800;}
+  .word-kana{font-size:22px;color:var(--accent);font-weight:700;}
+  .word-romaji{font-size:18px;color:var(--muted);letter-spacing:1px;}
+  .word-en{font-size:30px;font-weight:800;}
+  .hint{color:var(--muted);font-size:13px;}
+  .tap-hint{position:absolute;bottom:12px;left:0;right:0;color:#b9bdd6;font-size:12px;}
+
+  /* ---------- Quiz ---------- */
+  .prompt{
+    background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:24px 18px;text-align:center;margin-bottom:14px;position:relative;border:2px solid #eef0f7;
+  }
+  .prompt .emoji-xl{font-size:84px;}
+  .ask{color:var(--muted);font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opt{
+    background:#fff;border:2px solid #eceef6;border-radius:16px;padding:16px 12px;font-weight:800;font-size:17px;
+    cursor:pointer;font-family:inherit;color:var(--ink);transition:.12s;text-align:center;line-height:1.3;
+  }
+  .opt small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:3px;}
+  .opt:hover{transform:translateY(-2px);border-color:var(--blue);}
+  .opt.correct{background:#e7fbf4;border-color:var(--good);color:#0d7a5f;animation:pop .3s;}
+  .opt.wrong{background:#ffecec;border-color:var(--bad);color:#b22;}
+  .opt.dim{opacity:.5;}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  .listen-card{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .speaker-big{
+    width:120px;height:120px;border-radius:50%;border:none;cursor:pointer;font-size:54px;
+    background:linear-gradient(160deg,var(--blue),#7aa7ff);color:#fff;box-shadow:0 10px 24px rgba(91,140,255,.45);
+    display:grid;place-items:center;transition:transform .1s;
+  }
+  .speaker-big:active{transform:scale(.95);}
+  .speaker-big.pulse{animation:pulse 1s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,140,255,.5)}70%{box-shadow:0 0 0 22px rgba(91,140,255,0)}100%{box-shadow:0 0 0 0 rgba(91,140,255,0)}}
+
+  /* ---------- Word-list table ---------- */
+  .table-wrap{overflow:auto;border-radius:16px;border:1px solid #eef0f7;}
+  table#wordTable{width:100%;border-collapse:collapse;font-size:15px;}
+  #wordTable th{
+    background:#f4f6fc;color:var(--muted);font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+    padding:10px 8px;text-align:left;position:sticky;top:0;
+  }
+  #wordTable td{padding:10px 8px;border-top:1px solid #f0f2f8;vertical-align:middle;}
+  #wordTable tr:nth-child(even) td{background:#fbfcff;}
+  .topic-sep{
+    background:linear-gradient(90deg,#fff3e0,#ffe9ef) !important;
+    font-weight:900;color:var(--ink);font-size:14px;letter-spacing:.3px;
+    position:sticky;top:0;
+  }
+  .c-emoji{font-size:26px;width:42px;text-align:center;}
+  .c-jp{font-weight:800;font-size:18px;}
+  .c-kana{color:var(--accent);font-weight:700;}
+  .c-romaji{color:var(--muted);}
+  .c-en{font-weight:700;}
+  .c-added{color:var(--muted);font-size:12px;white-space:nowrap;}
+
+  /* ---------- Feedback toast ---------- */
+  .toast{
+    position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-120%);
+    background:#fff;color:var(--ink);padding:12px 20px;border-radius:14px;box-shadow:var(--shadow);
+    font-weight:800;z-index:60;transition:transform .35s cubic-bezier(.2,1.4,.5,1);display:flex;gap:8px;align-items:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .toast.good{border-left:6px solid var(--good);}
+  .toast.bad{border-left:6px solid var(--bad);}
+
+  /* ---------- Results ---------- */
+  .result{text-align:center;}
+  .result .big{font-size:74px;margin:4px 0;}
+  .score-line{font-size:40px;font-weight:900;}
+  .score-line span{color:var(--accent);}
+  .stars{font-size:40px;letter-spacing:6px;margin:6px 0 10px;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0;}
+  .stat{background:#f7f8fc;border-radius:16px;padding:12px;}
+  .stat .n{font-size:24px;font-weight:900;}
+  .stat .l{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+
+  .review-list{text-align:left;margin-top:10px;max-height:200px;overflow:auto;}
+  .review-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:#f7f8fc;margin-bottom:6px;}
+  .review-row .e{font-size:28px;}
+  .review-row .w{font-weight:800;}
+  .review-row .k{color:var(--accent);font-size:13px;font-weight:700;}
+  .review-row .en{margin-left:auto;color:var(--muted);font-weight:700;}
+
+  .say{
+    border:none;background:#eef1fb;color:var(--blue);border-radius:10px;width:38px;height:38px;
+    font-size:18px;cursor:pointer;display:inline-grid;place-items:center;
+  }
+  .say:hover{background:#e1e7ff;}
+
+  .center{display:flex;justify-content:center;gap:10px;margin-top:8px;}
+  .count-badge{color:var(--muted);font-size:13px;font-weight:700;}
+  .foot{color:#c7ccf0;font-size:12px;text-align:center;margin-top:18px;line-height:1.6;}
+  .hide{display:none !important;}
+
+  /* ---------- Shared notebook (floating, on every page) ---------- */
+  #notesFab{
+    position:fixed;right:18px;bottom:18px;z-index:55;width:58px;height:58px;border-radius:50%;
+    border:none;cursor:pointer;font-size:26px;background:linear-gradient(160deg,var(--accent2),#ff8a3c);
+    color:#fff;box-shadow:0 10px 24px rgba(255,140,40,.45);
+  }
+  #notesFab:active{transform:scale(.94);}
+  #notesFab .dot{
+    position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:50%;
+    background:var(--good);border:2px solid #fff;display:none;
+  }
+  #notesFab.has-notes .dot{display:block;}
+  .notes-panel{
+    position:fixed;right:18px;bottom:84px;z-index:55;width:min(340px,calc(100vw - 36px));
+    background:#fff;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.32);
+    transform:translateY(20px) scale(.96);opacity:0;pointer-events:none;transition:.2s;overflow:hidden;
+  }
+  .notes-panel.open{transform:translateY(0) scale(1);opacity:1;pointer-events:auto;}
+  .notes-head{
+    display:flex;align-items:center;gap:8px;padding:14px 16px;font-weight:900;
+    background:linear-gradient(90deg,var(--accent2),#ff8a3c);color:#fff;
+  }
+  .notes-head button{margin-left:auto;background:rgba(255,255,255,.25);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:800;}
+  #notesArea{
+    width:100%;border:none;outline:none;resize:vertical;min-height:180px;max-height:50vh;
+    padding:14px 16px;font-family:inherit;font-size:14px;line-height:1.6;color:var(--ink);
+  }
+  .notes-foot{padding:8px 16px 12px;color:var(--muted);font-size:11px;border-top:1px solid #f0f2f8;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="logo" onclick="goTopics()">ことばクエスト<small>KOTOBA QUEST</small></div>
+    <div class="chip" id="streak"><span class="ic">🔥</span><span id="streakNum">0</span></div>
+    <div class="chip"><span class="ic">⭐</span><span id="xp">0</span> XP</div>
+    <div class="chip"><span class="ic">🏅</span>Lv <span id="level">1</span></div>
+  </div>
+
+  <!-- ===== SCREEN 1: MASTER TOPIC MENU ===== -->
+  <div class="panel" id="screen-topics">
+    <div class="hero">
+      <div class="big">🎌</div>
+      <h1>Learn <span class="jp">日本語</span> the fun way</h1>
+    </div>
+    <p class="subtitle" style="text-align:center">
+      Pick a topic to start. Every word shows its 五十音 reading (かな + rōmaji) and a picture.
+      Tap 🔊 anywhere to hear native pronunciation.
+    </p>
+    <div class="center hide" id="installWrap" style="margin:-6px 0 4px">
+      <button class="install-btn" id="installBtn">📲 Install app on this device</button>
+    </div>
+    <div class="section-label">Choose a topic</div>
+    <div class="menu-grid" id="topicList"></div>
+
+    <div class="section-label">Reference</div>
+    <div class="menu-grid">
+      <div class="mode-card wide" onclick="openWordList()">
+        <div class="ic">📋</div><div class="t">Word List</div>
+        <div class="d">Browse every word from all topics in one table — meaning &amp; 五十音</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 2: MODULE MENU (per topic) ===== -->
+  <div class="panel hide" id="screen-modes">
+    <div class="topbar">
+      <button class="back-btn" onclick="goTopics()"><span class="badge">⬅</span>All Topics</button>
+      <div style="flex:1"></div>
+      <button class="romaji-toggle" onclick="toggleRomaji()">🔤 Rōmaji: On</button>
+    </div>
+    <div class="topic-head"><span class="ic" id="modesIcon">👋</span><span class="t" id="modesTitle">Topic</span></div>
+    <p class="subtitle">Pick a game. Quiz rounds use 8 random words from this topic; Flashcards &amp; Word List show all of them.</p>
+    <div class="menu-grid">
+      <div class="mode-card" data-mode="flash">
+        <div class="ic">🃏</div><div class="t">Flashcards</div>
+        <div class="d">Flip cards &amp; learn at your pace</div>
+      </div>
+      <div class="mode-card" data-mode="jp2en">
+        <div class="ic">🇯🇵→🇬🇧</div><div class="t">Read &amp; Match</div>
+        <div class="d">See Japanese, pick the meaning</div>
+      </div>
+      <div class="mode-card" data-mode="en2jp">
+        <div class="ic">🖼️→あ</div><div class="t">Picture Quiz</div>
+        <div class="d">See a picture, pick the word</div>
+      </div>
+      <div class="mode-card" data-mode="listen">
+        <div class="ic">👂</div><div class="t">Listening</div>
+        <div class="d">Hear it, choose the right word</div>
+      </div>
+    </div>
+    <div class="center" style="margin-top:16px"><span class="count-badge" id="bestBadge"></span></div>
+  </div>
+
+  <!-- ===== FLASHCARD SCREEN ===== -->
+  <div class="panel hide" id="screen-flash">
+    <div class="topbar">
+      <button class="menu-btn" onclick="goModes()">🏠 Menu</button>
+      <div class="progress"><i id="flashProg"></i></div>
+      <button class="romaji-toggle" onclick="toggleRomaji()">🔤 Rōmaji: On</button>
+    </div>
+    <div class="center" style="margin:-4px 0 10px"><span class="count-badge" id="flashCount">1 / 1</span></div>
+
+    <div class="flash" id="flashCard">
+      <div class="flash-inner">
+        <div class="face front">
+          <div class="emoji-xl" id="fEmoji">🍎</div>
+          <div class="word-jp" id="fJp">りんご</div>
+          <div class="word-kana" id="fKana">りんご</div>
+          <div class="word-romaji" id="fRomaji">ringo</div>
+          <button class="say" style="margin-top:8px" onclick="event.stopPropagation();sayCurrent()">🔊</button>
+          <div class="tap-hint">tap card to reveal meaning</div>
+        </div>
+        <div class="face back">
+          <div class="emoji-xl" id="fEmoji2">🍎</div>
+          <div class="word-en" id="fEn">apple</div>
+          <div class="word-kana" id="fKana2">りんご</div>
+          <div class="word-romaji" id="fRomaji2">ringo</div>
+          <div class="tap-hint">tap card to flip back</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="flashPrev()">‹ Prev</button>
+      <button class="btn btn-primary" onclick="flashNext()">Next ›</button>
+    </div>
+  </div>
+
+  <!-- ===== QUIZ SCREEN (jp2en / en2jp / listen) ===== -->
+  <div class="panel hide" id="screen-quiz">
+    <div class="topbar">
+      <button class="menu-btn" onclick="goModes()">🏠 Menu</button>
+      <div class="progress"><i id="quizProg"></i></div>
+      <span class="lives" id="lives">❤️❤️❤️</span>
+      <button class="romaji-toggle" onclick="toggleRomaji()">🔤 Rōmaji: On</button>
+    </div>
+    <div class="prompt" id="quizPrompt"></div>
+    <div class="options" id="quizOptions"></div>
+  </div>
+
+  <!-- ===== WORD-LIST TABLE SCREEN ===== -->
+  <div class="panel hide" id="screen-table">
+    <div class="topbar">
+      <button class="back-btn" onclick="goTopics()"><span class="badge">⬅</span>All Topics</button>
+      <div class="topbar-title"><span id="tableIcon">📋</span><span id="tableTitle">Words</span></div>
+      <div style="flex:1"></div>
+      <button class="romaji-toggle" onclick="toggleRomaji()">🔤 Rōmaji: On</button>
+    </div>
+    <div class="table-wrap">
+      <table id="wordTable">
+        <thead><tr>
+          <th>Pic</th><th>日本語</th><th>かな</th><th class="romaji">Rōmaji</th><th>English</th><th>Added</th><th>🔊</th>
+        </tr></thead>
+        <tbody id="wordTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS SCREEN ===== -->
+  <div class="panel hide" id="screen-result">
+    <div class="result">
+      <div class="big" id="rEmoji">🎉</div>
+      <div class="score-line"><span id="rScore">0</span> / <span id="rTotal">0</span></div>
+      <div class="stars" id="rStars">⭐⭐⭐</div>
+      <h2 id="rTitle">Great job!</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="n" id="rXp">+0</div><div class="l">XP gained</div></div>
+        <div class="stat"><div class="n" id="rStreak">0</div><div class="l">Best streak</div></div>
+        <div class="stat"><div class="n" id="rAcc">0%</div><div class="l">Accuracy</div></div>
+      </div>
+      <div id="rReviewWrap" class="hide">
+        <div class="section-label" style="color:var(--ink);opacity:.7;margin-left:0">Review these</div>
+        <div class="review-list" id="rReview"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goModes()">Menu</button>
+        <button class="btn btn-primary" onclick="replay()">Play again ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">
+    Made for beginners · 五十音 readings included · Works offline 🌸<br/>
+    Tip: turn your volume on for pronunciation.
+  </p>
+</div>
+
+<!-- Shared notebook (floating, available on every page) -->
+<button id="notesFab" onclick="toggleNotes()" title="My questions & notes">📝<span class="dot"></span></button>
+<div class="notes-panel" id="notesPanel">
+  <div class="notes-head">📝 My Questions &amp; Notes <button onclick="toggleNotes()">✕</button></div>
+  <textarea id="notesArea" placeholder="Jot down words, grammar, or questions you want to ask later…&#10;e.g. What's the difference between は and が?"></textarea>
+  <div class="notes-foot">Saved automatically · shared across every page</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   VOCABULARY — 15 words per topic
+   jp=written form (kana, beginner), kana=五十音 reading,
+   romaji=pronunciation, en=meaning, emoji=picture
+   ============================================================ */
+const TOPICS = [
+  { key:"Daily Interaction", icon:"👋", words:[
+    {jp:"こんにちは",kana:"こんにちは",romaji:"konnichiwa",en:"hello",emoji:"👋"},
+    {jp:"おはよう",kana:"おはよう",romaji:"ohayō",en:"good morning",emoji:"🌅"},
+    {jp:"こんばんは",kana:"こんばんは",romaji:"konbanwa",en:"good evening",emoji:"🌆"},
+    {jp:"おやすみ",kana:"おやすみ",romaji:"oyasumi",en:"good night",emoji:"🌙"},
+    {jp:"さようなら",kana:"さようなら",romaji:"sayōnara",en:"goodbye",emoji:"🚶"},
+    {jp:"ありがとう",kana:"ありがとう",romaji:"arigatō",en:"thank you",emoji:"🙏"},
+    {jp:"ごめんなさい",kana:"ごめんなさい",romaji:"gomennasai",en:"sorry",emoji:"😣"},
+    {jp:"すみません",kana:"すみません",romaji:"sumimasen",en:"excuse me",emoji:"🙇"},
+    {jp:"おねがいします",kana:"おねがいします",romaji:"onegaishimasu",en:"please",emoji:"🤲"},
+    {jp:"はい",kana:"はい",romaji:"hai",en:"yes",emoji:"✅"},
+    {jp:"いいえ",kana:"いいえ",romaji:"iie",en:"no",emoji:"❌"},
+    {jp:"だいじょうぶ",kana:"だいじょうぶ",romaji:"daijōbu",en:"it's okay",emoji:"👌"},
+    {jp:"げんき",kana:"げんき",romaji:"genki",en:"well / energetic",emoji:"💪"},
+    {jp:"なまえ",kana:"なまえ",romaji:"namae",en:"name",emoji:"📛"},
+    {jp:"よろしく",kana:"よろしく",romaji:"yoroshiku",en:"nice to meet you",emoji:"🤝"},
+  ]},
+  { key:"Food", icon:"🍙", words:[
+    {jp:"りんご",kana:"りんご",romaji:"ringo",en:"apple",emoji:"🍎"},
+    {jp:"みず",kana:"みず",romaji:"mizu",en:"water",emoji:"💧"},
+    {jp:"ごはん",kana:"ごはん",romaji:"gohan",en:"rice / meal",emoji:"🍚"},
+    {jp:"さかな",kana:"さかな",romaji:"sakana",en:"fish",emoji:"🐟"},
+    {jp:"たまご",kana:"たまご",romaji:"tamago",en:"egg",emoji:"🥚"},
+    {jp:"パン",kana:"パン",romaji:"pan",en:"bread",emoji:"🍞"},
+    {jp:"おちゃ",kana:"おちゃ",romaji:"ocha",en:"tea",emoji:"🍵"},
+    {jp:"にく",kana:"にく",romaji:"niku",en:"meat",emoji:"🍖"},
+    {jp:"やさい",kana:"やさい",romaji:"yasai",en:"vegetable",emoji:"🥬"},
+    {jp:"バナナ",kana:"バナナ",romaji:"banana",en:"banana",emoji:"🍌"},
+    {jp:"すし",kana:"すし",romaji:"sushi",en:"sushi",emoji:"🍣"},
+    {jp:"ラーメン",kana:"ラーメン",romaji:"rāmen",en:"ramen",emoji:"🍜"},
+    {jp:"ぎゅうにゅう",kana:"ぎゅうにゅう",romaji:"gyūnyū",en:"milk",emoji:"🥛"},
+    {jp:"アイス",kana:"アイス",romaji:"aisu",en:"ice cream",emoji:"🍦"},
+    {jp:"コーヒー",kana:"コーヒー",romaji:"kōhī",en:"coffee",emoji:"☕"},
+  ]},
+  { key:"Animals", icon:"🐾", words:[
+    {jp:"いぬ",kana:"いぬ",romaji:"inu",en:"dog",emoji:"🐶"},
+    {jp:"ねこ",kana:"ねこ",romaji:"neko",en:"cat",emoji:"🐱"},
+    {jp:"とり",kana:"とり",romaji:"tori",en:"bird",emoji:"🐦"},
+    {jp:"うま",kana:"うま",romaji:"uma",en:"horse",emoji:"🐴"},
+    {jp:"さる",kana:"さる",romaji:"saru",en:"monkey",emoji:"🐵"},
+    {jp:"くま",kana:"くま",romaji:"kuma",en:"bear",emoji:"🐻"},
+    {jp:"うさぎ",kana:"うさぎ",romaji:"usagi",en:"rabbit",emoji:"🐰"},
+    {jp:"ぞう",kana:"ぞう",romaji:"zō",en:"elephant",emoji:"🐘"},
+    {jp:"ぶた",kana:"ぶた",romaji:"buta",en:"pig",emoji:"🐷"},
+    {jp:"うし",kana:"うし",romaji:"ushi",en:"cow",emoji:"🐮"},
+    {jp:"ひつじ",kana:"ひつじ",romaji:"hitsuji",en:"sheep",emoji:"🐑"},
+    {jp:"ねずみ",kana:"ねずみ",romaji:"nezumi",en:"mouse",emoji:"🐭"},
+    {jp:"とら",kana:"とら",romaji:"tora",en:"tiger",emoji:"🐯"},
+    {jp:"きつね",kana:"きつね",romaji:"kitsune",en:"fox",emoji:"🦊"},
+    {jp:"かえる",kana:"かえる",romaji:"kaeru",en:"frog",emoji:"🐸"},
+  ]},
+  { key:"Numbers", icon:"🔢", words:[
+    {jp:"ぜろ",kana:"ぜろ",romaji:"zero",en:"zero (0)",emoji:"0️⃣"},
+    {jp:"いち",kana:"いち",romaji:"ichi",en:"one (1)",emoji:"1️⃣"},
+    {jp:"に",kana:"に",romaji:"ni",en:"two (2)",emoji:"2️⃣"},
+    {jp:"さん",kana:"さん",romaji:"san",en:"three (3)",emoji:"3️⃣"},
+    {jp:"よん",kana:"よん",romaji:"yon",en:"four (4)",emoji:"4️⃣"},
+    {jp:"ご",kana:"ご",romaji:"go",en:"five (5)",emoji:"5️⃣"},
+    {jp:"ろく",kana:"ろく",romaji:"roku",en:"six (6)",emoji:"6️⃣"},
+    {jp:"なな",kana:"なな",romaji:"nana",en:"seven (7)",emoji:"7️⃣"},
+    {jp:"はち",kana:"はち",romaji:"hachi",en:"eight (8)",emoji:"8️⃣"},
+    {jp:"きゅう",kana:"きゅう",romaji:"kyū",en:"nine (9)",emoji:"9️⃣"},
+    {jp:"じゅう",kana:"じゅう",romaji:"jū",en:"ten (10)",emoji:"🔟"},
+    {jp:"ひゃく",kana:"ひゃく",romaji:"hyaku",en:"hundred (100)",emoji:"💯"},
+    {jp:"せん",kana:"せん",romaji:"sen",en:"thousand (1,000)",emoji:"🔢"},
+    {jp:"まん",kana:"まん",romaji:"man",en:"ten thousand (10,000)",emoji:"🧮"},
+    {jp:"はんぶん",kana:"はんぶん",romaji:"hanbun",en:"half",emoji:"➗"},
+  ]},
+  { key:"Colors", icon:"🎨", words:[
+    {jp:"あか",kana:"あか",romaji:"aka",en:"red",emoji:"🔴"},
+    {jp:"あお",kana:"あお",romaji:"ao",en:"blue",emoji:"🔵"},
+    {jp:"きいろ",kana:"きいろ",romaji:"kiiro",en:"yellow",emoji:"🟡"},
+    {jp:"みどり",kana:"みどり",romaji:"midori",en:"green",emoji:"🟢"},
+    {jp:"しろ",kana:"しろ",romaji:"shiro",en:"white",emoji:"⚪"},
+    {jp:"くろ",kana:"くろ",romaji:"kuro",en:"black",emoji:"⚫"},
+    {jp:"むらさき",kana:"むらさき",romaji:"murasaki",en:"purple",emoji:"🟣"},
+    {jp:"ちゃいろ",kana:"ちゃいろ",romaji:"chairo",en:"brown",emoji:"🟤"},
+    {jp:"ピンク",kana:"ピンク",romaji:"pinku",en:"pink",emoji:"🌷"},
+    {jp:"オレンジ",kana:"オレンジ",romaji:"orenji",en:"orange",emoji:"🟠"},
+    {jp:"きんいろ",kana:"きんいろ",romaji:"kin'iro",en:"gold",emoji:"🥇"},
+    {jp:"ぎんいろ",kana:"ぎんいろ",romaji:"gin'iro",en:"silver",emoji:"🥈"},
+    {jp:"みずいろ",kana:"みずいろ",romaji:"mizuiro",en:"light blue",emoji:"🔹"},
+    {jp:"はいいろ",kana:"はいいろ",romaji:"haiiro",en:"gray",emoji:"🌫️"},
+    {jp:"にじ",kana:"にじ",romaji:"niji",en:"rainbow",emoji:"🌈"},
+  ]},
+  { key:"Nature", icon:"🌸", words:[
+    {jp:"そら",kana:"そら",romaji:"sora",en:"sky",emoji:"🌤️"},
+    {jp:"つき",kana:"つき",romaji:"tsuki",en:"moon",emoji:"🌙"},
+    {jp:"ひ",kana:"ひ",romaji:"hi",en:"sun / fire",emoji:"☀️"},
+    {jp:"はな",kana:"はな",romaji:"hana",en:"flower",emoji:"🌸"},
+    {jp:"き",kana:"き",romaji:"ki",en:"tree",emoji:"🌳"},
+    {jp:"やま",kana:"やま",romaji:"yama",en:"mountain",emoji:"⛰️"},
+    {jp:"うみ",kana:"うみ",romaji:"umi",en:"sea",emoji:"🌊"},
+    {jp:"あめ",kana:"あめ",romaji:"ame",en:"rain",emoji:"🌧️"},
+    {jp:"かわ",kana:"かわ",romaji:"kawa",en:"river",emoji:"🏞️"},
+    {jp:"ゆき",kana:"ゆき",romaji:"yuki",en:"snow",emoji:"❄️"},
+    {jp:"かぜ",kana:"かぜ",romaji:"kaze",en:"wind",emoji:"🌬️"},
+    {jp:"くも",kana:"くも",romaji:"kumo",en:"cloud",emoji:"☁️"},
+    {jp:"ほし",kana:"ほし",romaji:"hoshi",en:"star",emoji:"⭐"},
+    {jp:"いし",kana:"いし",romaji:"ishi",en:"stone",emoji:"🪨"},
+    {jp:"は",kana:"は",romaji:"ha",en:"leaf",emoji:"🍃"},
+  ]},
+];
+function topicOf(key){ return TOPICS.find(t=>t.key===key); }
+function wordsOf(key){ return topicOf(key).words; }
+
+/* Date a word was added to the list. Existing words use this default;
+   any new word can carry its own `added:"YYYY-MM-DD"` field to override. */
+const DEFAULT_ADDED = "2026-06-30";
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(iso){
+  if(!iso) return "—";
+  const p = iso.split("-").map(Number);
+  if(p.length<3 || isNaN(p[0])) return iso;
+  return `${p[2]} ${MONTHS[p[1]-1]} ${p[0]}`;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const QUESTIONS_PER_ROUND = 8;
+let state = {
+  cat: TOPICS[0].key,
+  mode: null,
+  deck: [],
+  idx: 0,
+  score: 0,
+  lives: 3,
+  streak: 0,
+  bestStreak: 0,
+  wrong: [],
+  flashIdx: 0,
+  hideRomaji: localStorage.getItem("kotoba_hideRomaji")==="1",
+};
+let profile = loadProfile();
+
+function loadProfile(){
+  try{ return JSON.parse(localStorage.getItem("kotoba")) || {xp:0,level:1,best:{}}; }
+  catch(e){ return {xp:0,level:1,best:{}}; }
+}
+function saveProfile(){ localStorage.setItem("kotoba", JSON.stringify(profile)); }
+
+/* ============================================================
+   SPEECH (五十音 pronunciation)
+   ============================================================ */
+let jpVoice = null;
+function pickVoice(){
+  const voices = speechSynthesis.getVoices();
+  jpVoice = voices.find(v=>v.lang==="ja-JP") || voices.find(v=>v.lang && v.lang.startsWith("ja")) || null;
+}
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP"; if(jpVoice) u.voice = jpVoice; u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+let currentSpoken = "";
+function sayCurrent(){ if(currentSpoken) speak(currentSpoken); }
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function show(screen){
+  ["topics","modes","flash","quiz","table","result"].forEach(s=>$("screen-"+s).classList.add("hide"));
+  $("screen-"+screen).classList.remove("hide");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function toast(msg,kind){
+  const t=$("toast"); t.className="toast show "+(kind||""); t.innerHTML=msg;
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1100);
+}
+function updateHUD(){
+  $("xp").textContent=profile.xp;
+  $("level").textContent=profile.level;
+  $("streakNum").textContent=state.streak;
+  $("streak").classList.toggle("hot",state.streak>=3);
+}
+
+/* ============================================================
+   RŌMAJI TOGGLE (hide 五十音 rōmaji; kana stays)
+   ============================================================ */
+function applyRomaji(){
+  document.body.classList.toggle("hide-romaji", state.hideRomaji);
+  document.querySelectorAll(".romaji-toggle").forEach(b=>{
+    b.classList.toggle("off", state.hideRomaji);
+    b.textContent = state.hideRomaji ? "🔤 Rōmaji: Off" : "🔤 Rōmaji: On";
+  });
+}
+function toggleRomaji(){
+  state.hideRomaji = !state.hideRomaji;
+  localStorage.setItem("kotoba_hideRomaji", state.hideRomaji?"1":"0");
+  applyRomaji();
+}
+
+/* ============================================================
+   SHARED NOTEBOOK
+   ============================================================ */
+const notesArea = $("notesArea");
+notesArea.value = localStorage.getItem("kotoba_notes") || "";
+function refreshNotesDot(){ $("notesFab").classList.toggle("has-notes", notesArea.value.trim().length>0); }
+notesArea.addEventListener("input", ()=>{
+  localStorage.setItem("kotoba_notes", notesArea.value);
+  refreshNotesDot();
+});
+function toggleNotes(){ $("notesPanel").classList.toggle("open"); }
+refreshNotesDot();
+
+/* ============================================================
+   NAVIGATION (topics ⇄ modules ⇄ games)
+   ============================================================ */
+function goTopics(){ speechSynthesis&&speechSynthesis.cancel(); show("topics"); buildTopics(); }
+function goModes(cat){ if(cat) state.cat=cat; speechSynthesis&&speechSynthesis.cancel(); show("modes"); buildModes(); }
+
+function buildTopics(){
+  const list=$("topicList"); list.innerHTML="";
+  TOPICS.forEach(t=>{
+    const best=profile.best[t.key];
+    const card=document.createElement("div");
+    card.className="mode-card topic-card";
+    card.innerHTML=`<div class="ic">${t.icon}</div>
+      <div class="t">${t.key}</div>
+      <div class="d">${t.words.length} words${best!==undefined?` · 🏆 ${best}/${QUESTIONS_PER_ROUND}`:""}</div>`;
+    card.onclick=()=>goModes(t.key);
+    list.appendChild(card);
+  });
+  applyRomaji(); updateHUD();
+}
+function buildModes(){
+  const t=topicOf(state.cat);
+  $("modesIcon").textContent=t.icon;
+  $("modesTitle").textContent=t.key;
+  const best=profile.best[state.cat];
+  $("bestBadge").textContent = best!==undefined
+    ? `🏆 Best score in ${t.key}: ${best}/${QUESTIONS_PER_ROUND}`
+    : `New topic — set a high score in ${t.key}!`;
+  applyRomaji(); updateHUD();
+}
+
+/* attach mode-card handlers (game tiles on the modules screen) */
+document.querySelectorAll('.mode-card[data-mode]').forEach(card=>{
+  card.onclick=()=>startGame(card.dataset.mode);
+});
+
+/* ============================================================
+   START / ROUTING
+   ============================================================ */
+function openWordList(){ speechSynthesis&&speechSynthesis.cancel(); show("table"); renderTable(); }
+
+function startGame(mode){
+  state.mode=mode;
+  state.idx=0;state.score=0;state.lives=3;state.streak=0;state.bestStreak=0;state.wrong=[];
+  const pool=wordsOf(state.cat);
+  if(mode==="flash"){
+    state.deck=shuffle(pool); state.flashIdx=0; show("flash"); renderFlash();
+  }else{
+    const n=Math.min(QUESTIONS_PER_ROUND,pool.length);
+    state.deck=shuffle(pool).slice(0,n); show("quiz"); renderQuiz();
+  }
+  applyRomaji(); updateHUD();
+}
+function replay(){ startGame(state.mode); }
+
+/* ============================================================
+   FLASHCARDS
+   ============================================================ */
+function renderFlash(){
+  const w=state.deck[state.flashIdx];
+  $("flashCard").classList.remove("flipped");
+  $("fEmoji").textContent=w.emoji; $("fEmoji2").textContent=w.emoji;
+  $("fJp").textContent=w.jp;
+  $("fKana").textContent=w.kana; $("fRomaji").textContent=w.romaji;
+  $("fEn").textContent=w.en;
+  $("fKana2").textContent=w.kana; $("fRomaji2").textContent=w.romaji;
+  currentSpoken=w.jp;
+  $("flashCount").textContent=(state.flashIdx+1)+" / "+state.deck.length;
+  $("flashProg").style.width=((state.flashIdx+1)/state.deck.length*100)+"%";
+  setTimeout(()=>speak(w.jp),250);
+}
+$("flashCard").onclick=()=>$("flashCard").classList.toggle("flipped");
+function flashNext(){ state.flashIdx=(state.flashIdx+1)%state.deck.length; renderFlash(); }
+function flashPrev(){ state.flashIdx=(state.flashIdx-1+state.deck.length)%state.deck.length; renderFlash(); }
+
+/* ============================================================
+   QUIZ (jp2en, en2jp, listen)
+   ============================================================ */
+function renderQuiz(){
+  const w=state.deck[state.idx];
+  currentSpoken=w.jp;
+  const pool=wordsOf(state.cat);
+  const distractors=shuffle(pool.filter(x=>x!==w)).slice(0,3);
+  const opts=shuffle([w,...distractors]);
+
+  $("quizProg").style.width=(state.idx/state.deck.length*100)+"%";
+  $("lives").textContent="❤️".repeat(state.lives)+"🖤".repeat(3-state.lives);
+
+  const prompt=$("quizPrompt"), optBox=$("quizOptions");
+  optBox.innerHTML="";
+
+  if(state.mode==="jp2en"){
+    prompt.innerHTML=`<div class="ask">What does this mean?</div>
+      <div class="word-jp">${w.jp}</div>
+      <div class="word-kana">${w.kana}</div>
+      <div class="word-romaji">${w.romaji}</div>
+      <button class="say" style="margin-top:10px" onclick="sayCurrent()">🔊</button>`;
+    opts.forEach(o=>optBox.appendChild(makeOpt(o.en,"",o===w)));
+  }
+  else if(state.mode==="en2jp"){
+    prompt.innerHTML=`<div class="ask">Which word is this?</div>
+      <div class="emoji-xl">${w.emoji}</div>
+      <div class="word-en">${w.en}</div>`;
+    opts.forEach(o=>optBox.appendChild(makeOpt(o.jp,o.romaji,o===w)));
+  }
+  else if(state.mode==="listen"){
+    prompt.innerHTML=`<div class="ask">Listen and choose</div>
+      <div class="listen-card">
+        <button class="speaker-big pulse" onclick="sayCurrent()">🔊</button>
+        <div class="hint">Tap the speaker to hear it again</div>
+      </div>`;
+    /* Japanese options (with hideable rōmaji) */
+    opts.forEach(o=>optBox.appendChild(makeOpt(o.jp,o.romaji,o===w)));
+    setTimeout(()=>speak(w.jp),350);
+  }
+}
+
+function makeOpt(label,sub,isCorrect){
+  const b=document.createElement("button");
+  b.className="opt";
+  b.dataset.label=label;
+  b.innerHTML=label+(sub?`<small class="romaji">${sub}</small>`:"");
+  b.onclick=()=>answer(b,isCorrect);
+  return b;
+}
+
+let locked=false;
+function answer(btn,isCorrect){
+  if(locked) return; locked=true;
+  const w=state.deck[state.idx];
+  const correctLabel = (state.mode==="jp2en") ? w.en : w.jp;
+
+  [...$("quizOptions").children].forEach(b=>{
+    b.onclick=null;
+    if(b===btn) b.classList.add(isCorrect?"correct":"wrong");
+    else b.classList.add("dim");
+  });
+
+  if(isCorrect){
+    state.score++; state.streak++;
+    state.bestStreak=Math.max(state.bestStreak,state.streak);
+    toast(`✅ Correct!${state.streak>=3?" 🔥 streak!":""}`,"good");
+  }else{
+    state.lives--; state.streak=0; state.wrong.push(w);
+    [...$("quizOptions").children].forEach(b=>{
+      if(b.dataset.label===correctLabel){ b.classList.remove("dim"); b.classList.add("correct"); }
+    });
+    toast(`❌ It was <b style="margin:0 4px">${w.en}</b> (${w.romaji})`,"bad");
+    speak(w.jp);
+  }
+  updateHUD();
+
+  setTimeout(()=>{
+    locked=false; state.idx++;
+    if(state.lives<=0 || state.idx>=state.deck.length) finish();
+    else renderQuiz();
+  }, isCorrect?700:1400);
+}
+
+/* ============================================================
+   WORD-LIST TABLE
+   ============================================================ */
+function renderTable(){
+  $("tableIcon").textContent="📋";
+  $("tableTitle").textContent="All Words";
+  const tb=$("wordTableBody"); tb.innerHTML="";
+  TOPICS.forEach(t=>{
+    const hr=document.createElement("tr");
+    hr.innerHTML=`<td class="topic-sep" colspan="7">${t.icon} ${t.key}</td>`;
+    tb.appendChild(hr);
+    t.words.forEach(w=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`<td class="c-emoji">${w.emoji}</td>
+        <td class="c-jp">${w.jp}</td>
+        <td class="c-kana">${w.kana}</td>
+        <td class="c-romaji romaji">${w.romaji}</td>
+        <td class="c-en">${w.en}</td>
+        <td class="c-added">${fmtDate(w.added||DEFAULT_ADDED)}</td>
+        <td><button class="say" onclick="speak('${w.jp}')">🔊</button></td>`;
+      tb.appendChild(tr);
+    });
+  });
+  applyRomaji();
+}
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+function finish(){
+  $("quizProg").style.width="100%";
+  const total=state.deck.length;
+  const acc=Math.round(state.score/total*100);
+  const xpGain=state.score*10 + state.bestStreak*5;
+
+  profile.xp+=xpGain;
+  const newLevel=Math.floor(profile.xp/100)+1;
+  const leveled=newLevel>profile.level;
+  profile.level=newLevel;
+  if((profile.best[state.cat]||0) < state.score) profile.best[state.cat]=state.score;
+  saveProfile();
+
+  let stars= acc>=100?3 : acc>=70?2 : acc>=40?1 : 0;
+  $("rStars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
+  $("rScore").textContent=state.score; $("rTotal").textContent=total;
+  $("rXp").textContent="+"+xpGain; $("rStreak").textContent=state.bestStreak; $("rAcc").textContent=acc+"%";
+
+  let emoji,title;
+  if(acc>=100){emoji="🏆";title="Perfect! 完璧 (kanpeki)!";}
+  else if(acc>=70){emoji="🎉";title="Well done! よくできました!";}
+  else if(acc>=40){emoji="💪";title="Good effort — keep going!";}
+  else {emoji="🌱";title="Every expert was a beginner!";}
+  if(leveled){emoji="🎊";title=`Level up! You're now Lv ${profile.level}!`;}
+  $("rEmoji").textContent=emoji; $("rTitle").textContent=title;
+
+  const wrap=$("rReviewWrap"), list=$("rReview");
+  if(state.wrong.length){
+    wrap.classList.remove("hide"); list.innerHTML="";
+    [...new Set(state.wrong)].forEach(w=>{
+      const row=document.createElement("div");
+      row.className="review-row";
+      row.innerHTML=`<span class="e">${w.emoji}</span>
+        <div><div class="w">${w.jp}</div><div class="k">${w.kana} <span class="romaji">· ${w.romaji}</span></div></div>
+        <span class="en">${w.en}</span>
+        <button class="say" onclick="speak('${w.jp}')">🔊</button>`;
+      list.appendChild(row);
+    });
+  }else{ wrap.classList.add("hide"); }
+
+  show("result"); applyRomaji(); updateHUD();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+applyRomaji();
+buildTopics();
+updateHUD();
+document.body.addEventListener("click",function once(){ if("speechSynthesis"in window){speechSynthesis.resume&&speechSynthesis.resume();} document.body.removeEventListener("click",once);},{once:true});
+
+/* ============================================================
+   PWA — installable app + offline support
+   (service worker only activates when served over https / GitHub Pages,
+    not from a local file:// — this is expected)
+   ============================================================ */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault(); deferredPrompt=e;
+  $("installWrap").classList.remove("hide");
+});
+$("installBtn").addEventListener("click", async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  $("installWrap").classList.add("hide");
+});
+window.addEventListener("appinstalled", ()=>{ $("installWrap").classList.add("hide"); });
+</script>
+</body>
+</html>
